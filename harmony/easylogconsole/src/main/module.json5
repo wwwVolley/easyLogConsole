@@ -1,0 +1,13 @@
+{
+  "module": {
+    "name": "easylogconsole",
+    "type": "har",
+    "description": "$string:module_desc",
+    "deviceTypes": [
+      "default",
+      "tablet",
+      "2in1"
+    ],
+    "abilities": []
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "@wwwvolley/easylog-console-ohos",
+  "version": "1.0.0",
+  "description": "easyLogConsole 鸿蒙版：App 内悬浮日志台、结构化打点、过滤、异步落盘与导出",
+  "main": "./src/main/ets/Index.ets",
+  "author": "wwwVolley",
+  "license": "MIT",
+  "keywords": [
+    "harmony",
+    "arkts",
+    "log",
+    "easylog"
+  ],
+  "dependencies": {}
+}

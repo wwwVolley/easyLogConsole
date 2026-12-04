@@ -10,6 +10,16 @@ App 内悬浮日志台：一个半透明悬浮球 + 一块半透明日志面板�
 - 只在 debug 包出现，release 包连类都不打进去
 - 不影响 Android Studio 控制台，也不影响你自己往自己目录落盘
 
+## 鸿蒙版
+
+同一仓库内提供 HarmonyOS / ArkTS HAR 实现：`harmony/easylogconsole/`。
+同样支持悬浮球 + 日志面板、链路/级别/关键字过滤、环形缓冲、结构化打点、
+异步落盘（体积 + 时间双维清理）、导出和运行时外观管理。
+接入方式与差异见 [`harmony/README.md`](harmony/README.md)。
+
+> Android 版靠读取 logcat 实现「零代码接入」；HarmonyOS 不公开稳定的 hilog 流订阅，
+> 鸿蒙版通过桥接已有日志出口或 `EasyLog.d/i/w/e` 手动投递，其余核心策略一致。
+
 ---
 
 ## 快速开始
