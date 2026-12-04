@@ -12,9 +12,11 @@ build/
 *.apk
 *.aab
 
-# HarmonyOS / ArkTS
+# HarmonyOS / ArkTS（无锚定斜杠，android/ 与 harmony/ 下任意层级都生效）
 oh_modules/
 .hvigor/
+# HAR 编译时生成，不入库
+BuildProfile.ets
 *.hap
 *.har
 
