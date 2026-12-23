@@ -12,6 +12,7 @@ import { LogFileSink } from './LogFileSink';
 import { LogLevel } from './LogLevel';
 import { LogParser } from './LogParser';
 import { LogStore } from './LogStore';
+import { EasyLogOverlay } from '../ui/EasyLogOverlay';
 
 /**
  * 鸿蒙版 easyLog 唯一入口，API 尽量与 Android 版 EasyLog 对齐。
@@ -119,6 +120,12 @@ export class EasyLog {
 
     if (normalized.file !== null && config.file !== undefined) {
       EasyLog.startFileLogging(config.file);
+    }
+
+    // 窗口级浮层：宿主不需要在页面/根 Stack 里嵌组件，安装后自动挂到 OverlayManager，
+    // 二级页、弹窗之上也常驻。UIContext 尚未就绪时由 overlay 内部延迟重试。
+    if (normalized.autoAttachOverlay) {
+      EasyLogOverlay.attach(context);
     }
   }
 

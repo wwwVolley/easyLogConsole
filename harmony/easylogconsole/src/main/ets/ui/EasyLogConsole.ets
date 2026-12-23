@@ -26,8 +26,9 @@ const LEVELS: LogLevel[] = [
 /**
  * 鸿蒙版日志台入口：一个可拖动的半透明 LOG 球 + 底部半透明日志面板。
  *
- * 放在根 Stack 的最后一个子节点即可；不挂载时不注册轮询、不占内存。
- * release 包默认由 debugOnly + BuildProfile.DEBUG 关掉，整层不画也不轮询。
+ * 宿主不需要在页面里挂本组件：`EasyLogOverlay` 会通过窗口级 OverlayManager 挂载，
+ * 始终位于所有页面/弹窗之上。仅在需要把日志台嵌进某个特定页面时才直接放置。
+ * 不挂载时不注册轮询、不占内存；release 包默认由 debugOnly + BuildProfile.DEBUG 关掉。
  */
 @Component
 export struct EasyLogConsole {

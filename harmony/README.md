@@ -81,22 +81,29 @@ EasyLog.install(this.context, {
 
 不调用也能用：根组件里的 `EasyLogConsole()` 会用默认配置自动初始化，但默认**不落盘**。想留存日志就传 `file`。
 
-### 3. 根组件挂一次
+### 3. 挂到应用最顶层（推荐：窗口级浮层，不用改任何页面）
 
-在你的根 `Stack` 末尾加一行：
+鸿蒙端默认在 `EasyLog.install()` 后自动把日志球挂到主窗口的 `OverlayManager`（窗口级浮层，
+压在任意一级 / 二级页面与弹窗之上，**不需要在根 Stack 或业务页面嵌入组件**）。
+
+推荐在拿到 `UIContext` 后显式挂一次（行为最确定；`loadContent` 回调里 `ToastUtil.init` 的位置）：
 
 ```ts
-import { EasyLogConsole } from '@wwwvolley/easylog-console-ohos';
+import { EasyLogOverlay } from '@wwwvolley/easylog-console-ohos';
 
-Stack() {
-  AppContent()
-  EasyLogConsole()
-}
-.width('100%')
-.height('100%')
+// EntryAbility.onWindowStageCreate → windowStage.loadContent 回调里
+const ui = windowStage.getMainWindowSync().getUIContext();
+EasyLogOverlay.mount(ui);
+
+// EntryAbility.onWindowStageDestroy 里清理
+EasyLogOverlay.unmount();
 ```
 
-收起态只有球本身参与命中，空白区域事件透传给页面；展开态才铺遮罩。
+如果不想手动调用，`install` 时的 `autoAttachOverlay` 默认为 `true`，库会自动探测主窗口并重试挂载；
+宿主自己控制挂载时机时传 `autoAttachOverlay: false`。
+
+> 旧的「在根 `Stack` 末尾放 `EasyLogConsole()`」方式仍然可用，但只覆盖那个页面，
+> `router.pushUrl` 打开二级页后会被盖住；需要全应用最顶层请用上面的窗口级浮层。
 
 ### 4. 隐藏入口（可选）
 

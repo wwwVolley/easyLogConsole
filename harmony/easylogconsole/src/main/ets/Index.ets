@@ -1,6 +1,7 @@
 export { EasyLog } from './core/EasyLog';
 export { EasyLogConsoleController } from './core/EasyLogConsoleController';
 export { EasyLogConsole } from './ui/EasyLogConsole';
+export { EasyLogOverlay } from './ui/EasyLogOverlay';
 
 export { EasyLogConfig, EasyLogTrigger } from './core/EasyLogConfig';
 export { LogFileConfig } from './core/LogFileConfig';

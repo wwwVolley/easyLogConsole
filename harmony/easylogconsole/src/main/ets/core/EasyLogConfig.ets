@@ -9,7 +9,7 @@ export enum EasyLogTrigger {
 
 /**
  * 初始化配置。字段与 Android 版对齐；HarmonyOS 无法公开订阅 hilog 流，
- * autoCaptureLogcat / logcatMinLevel / logcatTags / logcatIgnoreTags / autoAttachOverlay
+ * autoCaptureLogcat / logcatMinLevel / logcatTags / logcatIgnoreTags
  * 这几个字段保留是为了让两端业务侧配置代码形状一致，鸿蒙版里不生效。
  */
 export interface EasyLogConfig {
@@ -30,6 +30,7 @@ export interface EasyLogConfig {
   logcatMinLevel?: LogLevel;
   logcatTags?: string[];
   logcatIgnoreTags?: string[];
+  /** 是否自动把日志浮层挂到窗口级 OverlayManager，默认 true（无需在页面挂载组件）。 */
   autoAttachOverlay?: boolean;
 }
 
@@ -48,6 +49,7 @@ export class InternalEasyLogConfig {
   colors: ConsoleColors;
   ballVisibility: () => boolean;
   file: InternalLogFileConfig | null;
+  autoAttachOverlay: boolean;
 
   constructor(config: EasyLogConfig) {
     const debugOnly: boolean | undefined = config.debugOnly;
@@ -62,6 +64,7 @@ export class InternalEasyLogConfig {
     const trigger: EasyLogTrigger | undefined = config.trigger;
     const colors: ConsoleColors | undefined = config.colors;
     const visibility: (() => boolean) | undefined = config.ballVisibility;
+    const autoAttach: boolean | undefined = config.autoAttachOverlay;
 
     this.debugOnly = debugOnly !== undefined ? debugOnly : true;
     this.enabled = enabled !== undefined ? enabled : true;
@@ -76,6 +79,7 @@ export class InternalEasyLogConfig {
     this.trigger = trigger !== undefined ? trigger : EasyLogTrigger.FLOATING_BALL;
     this.colors = colors !== undefined ? colors : ConsolePalette.DARK;
     this.ballVisibility = visibility !== undefined ? visibility : (): boolean => true;
+    this.autoAttachOverlay = autoAttach !== undefined ? autoAttach : true;
     this.file = config.file !== undefined ? new InternalLogFileConfig(config.file) : null;
   }
 }
