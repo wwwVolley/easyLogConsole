@@ -74,8 +74,9 @@ import kotlin.math.roundToInt
  */
 @Composable
 fun EasyLogConsole(modifier: Modifier = Modifier) {
-    // release 包（或宿主显式关掉 debugOnly）在这里就退出：不注册监听、不轮询
+    // release 包（或宿主显式关掉 debugOnly / overlayEnabled）在这里就退出：不注册监听、不轮询
     if (!EasyLog.isAvailable) return
+    if (!EasyLog.isOverlayAllowed) return
 
     val config = EasyLog.currentConfig
 
@@ -105,6 +106,8 @@ fun EasyLogConsole(modifier: Modifier = Modifier) {
     }
     var policyVisible by remember(config.ballVisibility) { mutableStateOf(config.ballVisibility.shouldShow()) }
     LaunchedEffect(config.ballVisibility) {
+        // 轮询仅调试策略允许；线上 release 策略下不启动，避免常驻定时唤醒耗电
+        if (!EasyLog.allowsOverlayPolling) return@LaunchedEffect
         while (true) {
             delay(POLICY_INTERVAL_MS)
             policyVisible = config.ballVisibility.shouldShow()
@@ -167,6 +170,7 @@ private fun FloatingBall(appearance: ConsoleAppearance, onOpen: () -> Unit) {
 
     var totalErrors by remember { mutableLongStateOf(EasyLog.errorCount()) }
     LaunchedEffect(Unit) {
+        if (!EasyLog.allowsOverlayPolling) return@LaunchedEffect
         while (true) {
             delay(POLICY_INTERVAL_MS)
             totalErrors = EasyLog.errorCount()

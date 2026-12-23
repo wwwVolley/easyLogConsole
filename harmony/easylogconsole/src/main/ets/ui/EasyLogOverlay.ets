@@ -1,4 +1,5 @@
 import { ComponentContent, UIContext, window } from '@kit.ArkUI';
+import { EasyLog } from '../core/EasyLog';
 import { EasyLogConsole } from './EasyLogConsole';
 
 class EasyLogOverlayParam {
@@ -37,6 +38,9 @@ export class EasyLogOverlay {
    * 挂的是全屏透明层：球以外的区域事件透传，展开面板时才拦截触摸。
    */
   static mount(ui: UIContext): boolean {
+    if (!EasyLog.isOverlayAllowed) {
+      return false;
+    }
     if (EasyLogOverlay.content !== null) {
       return true;
     }
@@ -62,6 +66,9 @@ export class EasyLogOverlay {
    * 因此失败时按 100ms 间隔重试（最多 8 秒），成功后停止。
    */
   static attach(context: Context): void {
+    if (!EasyLog.isOverlayAllowed) {
+      return;
+    }
     if (EasyLogOverlay.content !== null || EasyLogOverlay.retryTimer >= 0) {
       return;
     }

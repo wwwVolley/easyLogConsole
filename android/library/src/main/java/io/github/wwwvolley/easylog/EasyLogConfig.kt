@@ -3,6 +3,19 @@ package io.github.wwwvolley.easylog
 import java.io.File
 
 /**
+ * 日志台运行策略（由宿主按分发版本显式选择；默认 NONE 不启用任何策略）：
+ * - NONE：不套用策略，完全按显式配置运行；
+ * - DEBUG：内部/调试版本，文件落盘间隔固定 800ms，允许浮层轮询（500ms），便于现场调试；
+ * - RELEASE：线上版本，保持日志写入本地但关闭 800ms 高频落盘（降为低频 5000ms），
+ *            并禁止浮层挂载与轮询，避免额外耗电。
+ */
+enum class EasyLogStrategy {
+    NONE,
+    DEBUG,
+    RELEASE,
+}
+
+/**
  * 日志台配置。全部有默认值，`EasyLog.install(context)` 什么都不传就能用。
  *
  * 刻意做成 `data class` 而不是 Builder：配置项都是不可变的「一次性」参数，
@@ -64,17 +77,33 @@ data class EasyLogConfig(
     val logcatTags: Set<String> = emptySet(),
     val logcatIgnoreTags: Set<String> = NOISE_TAGS,
     val autoAttachOverlay: Boolean = true,
+    /** 运行策略；只有宿主显式设置后才会按策略覆盖落盘/浮层行为。默认 NONE。 */
+    val strategy: EasyLogStrategy = EasyLogStrategy.NONE,
+    /** 是否允许挂载日志悬浮窗/面板；线上策略下强制为 false。默认 true。 */
+    val overlayEnabled: Boolean = true,
 ) {
 
-    internal fun normalized(): EasyLogConfig = copy(
-        capacity = capacity.coerceIn(200, 20_000),
-        maxMessageChars = maxMessageChars.coerceIn(200, 200_000),
-        panelAlpha = panelAlpha.coerceIn(ConsoleAppearance.MIN_ALPHA, 1f),
-        ballAlpha = ballAlpha.coerceIn(ConsoleAppearance.MIN_BALL_ALPHA, 1f),
-        scrimAlpha = scrimAlpha.coerceIn(0f, ConsoleAppearance.MAX_SCRIM_ALPHA),
-        panelHeightFraction = panelHeightFraction.coerceIn(0.3f, 0.9f),
-        file = file?.normalized(),
-    )
+    internal fun normalized(): EasyLogConfig {
+        val effectiveFile = when (strategy) {
+            // 内部调试：800ms 高频落盘，方便现场即时查看日志
+            EasyLogStrategy.DEBUG -> file?.copy(flushIntervalMs = DEBUG_FLUSH_INTERVAL_MS)
+            // 线上：关闭 800ms 高频落盘，但仍按低频本地落盘，便于线上问题排查
+            EasyLogStrategy.RELEASE -> file?.copy(flushIntervalMs = RELEASE_FLUSH_INTERVAL_MS)
+            EasyLogStrategy.NONE -> file
+        }
+        val release = strategy == EasyLogStrategy.RELEASE
+        return copy(
+            capacity = capacity.coerceIn(200, 20_000),
+            maxMessageChars = maxMessageChars.coerceIn(200, 200_000),
+            panelAlpha = panelAlpha.coerceIn(ConsoleAppearance.MIN_ALPHA, 1f),
+            ballAlpha = ballAlpha.coerceIn(ConsoleAppearance.MIN_BALL_ALPHA, 1f),
+            scrimAlpha = scrimAlpha.coerceIn(0f, ConsoleAppearance.MAX_SCRIM_ALPHA),
+            panelHeightFraction = panelHeightFraction.coerceIn(0.3f, 0.9f),
+            file = effectiveFile?.normalized(),
+            overlayEnabled = if (release) false else overlayEnabled,
+            autoAttachOverlay = if (release) false else autoAttachOverlay,
+        )
+    }
 
     /**
      * 悬浮球的出现方式。
@@ -90,6 +119,12 @@ data class EasyLogConfig(
     }
 
     companion object {
+
+        /** 内部/调试策略的文件落盘间隔。 */
+        const val DEBUG_FLUSH_INTERVAL_MS = 800L
+
+        /** 线上策略的文件落盘间隔：关闭 800ms 高频落盘后的低频本地落盘。 */
+        const val RELEASE_FLUSH_INTERVAL_MS = 5000L
 
         /**
          * 默认丢弃的 tag（**前缀匹配**）。

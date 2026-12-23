@@ -45,6 +45,7 @@ fun ComponentActivity.installEasyLogOverlay(config: EasyLogConfig) {
  */
 internal fun ComponentActivity.attachEasyLogOverlay() {
     if (!EasyLog.canShow) return
+    if (!EasyLog.isOverlayAllowed) return
 
     val decor = window.decorView as? ViewGroup ?: return
     if (decor.findViewWithTag<View>(OVERLAY_TAG) != null) return

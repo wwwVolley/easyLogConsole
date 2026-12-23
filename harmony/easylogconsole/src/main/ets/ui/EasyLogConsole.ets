@@ -94,9 +94,12 @@ export struct EasyLogConsole {
         this.resetRows();
       }
     }));
-    this.pollTimer = setInterval(() => {
-      this.tick();
-    }, POLL_INTERVAL_MS) as number;
+    // 200ms tick 仅允许调试策略执行；release 线上策略绝不注册定时器
+    if (EasyLog.allowsOverlayPolling) {
+      this.pollTimer = setInterval(() => {
+        this.tick();
+      }, POLL_INTERVAL_MS) as number;
+    }
   }
 
   aboutToDisappear(): void {
@@ -175,7 +178,7 @@ export struct EasyLogConsole {
   }
 
   private tick(): void {
-    if (!EasyLog.isInstalled) {
+    if (!EasyLog.isInstalled || !EasyLog.allowsOverlayPolling) {
       return;
     }
     this.consoleEnabled = EasyLog.isEnabled;
@@ -727,7 +730,7 @@ export struct EasyLogConsole {
   }
 
   private isBallShowing(): boolean {
-    return this.consoleEnabled && EasyLog.isAvailable && this.ballVisible;
+    return this.consoleEnabled && EasyLog.isOverlayAllowed && this.ballVisible;
   }
 
   // OverlayManager 默认把浮层节点摆在页面正中，所以小尺寸根节点要减去居中基准偏移。
@@ -747,7 +750,7 @@ export struct EasyLogConsole {
 
   build() {
     Stack() {
-      if (this.consoleEnabled && EasyLog.isAvailable) {
+      if (this.consoleEnabled && EasyLog.isOverlayAllowed) {
         if (this.showPanel) {
           this.panelView()
         } else if (this.ballVisible) {

@@ -124,6 +124,27 @@ object EasyLog {
     val currentConfig: EasyLogConfig
         get() = config
 
+    /** 当前生效的策略（由宿主 install 时显式选择）。 */
+    val strategy: EasyLogStrategy
+        get() = config.strategy
+
+    /**
+     * 是否允许挂载日志浮层/面板。
+     * 线上策略（RELEASE）恒为 false；其余看 overlayEnabled（宿主可用现有开关传入）。
+     */
+    val isOverlayAllowed: Boolean
+        get() = isAvailable && config.strategy != EasyLogStrategy.RELEASE && config.overlayEnabled
+
+    /**
+     * 是否允许日志台做 500ms 浮层轮询。
+     * 仅调试策略允许；NONE 时只有在可调试包内才允许，release 线上包绝不轮询。
+     */
+    val allowsOverlayPolling: Boolean
+        get() = isAvailable && (
+            config.strategy == EasyLogStrategy.DEBUG ||
+                (config.strategy == EasyLogStrategy.NONE && debuggable)
+            )
+
     /** 当前生效的外观。 */
     val appearance: ConsoleAppearance
         get() = appearanceState.value

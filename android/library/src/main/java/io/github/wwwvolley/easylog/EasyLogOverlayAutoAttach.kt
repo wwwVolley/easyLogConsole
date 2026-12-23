@@ -25,6 +25,7 @@ internal object EasyLogOverlayAutoAttach {
                 override fun onActivityResumed(activity: Activity) {
                     val componentActivity = activity as? ComponentActivity ?: return
                     if (!EasyLog.canShow) return
+                    if (!EasyLog.isOverlayAllowed) return
                     if (!EasyLog.currentConfig.autoAttachOverlay) return
                     componentActivity.attachEasyLogOverlay()
                 }

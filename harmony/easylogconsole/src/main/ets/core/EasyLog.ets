@@ -3,7 +3,7 @@ import { fileIo as fs } from '@kit.CoreFileKit';
 import BuildProfile from 'BuildProfile';
 import { ConsoleAppearance } from './ConsoleAppearance';
 import { ConsoleFilter } from './ConsoleFilter';
-import { EasyLogConfig, InternalEasyLogConfig } from './EasyLogConfig';
+import { EasyLogConfig, EasyLogStrategy, InternalEasyLogConfig } from './EasyLogConfig';
 import { EasyLogPrefs } from './EasyLogPrefs';
 import { ListenerHandle, ObservableValue } from './ObservableValue';
 import { LogEntry } from './LogEntry';
@@ -57,6 +57,39 @@ export class EasyLog {
 
   static get currentConfig(): InternalEasyLogConfig {
     return EasyLog.configValue;
+  }
+
+  /** 当前生效的策略（由宿主 install 时显式选择）。 */
+  static get strategy(): EasyLogStrategy {
+    return EasyLog.configValue.strategy;
+  }
+
+  /**
+   * 是否允许挂载日志浮层/面板。
+   * 线上策略（RELEASE）恒为 false；其余看 overlayEnabled（宿主可用现有开关传入）。
+   */
+  static get isOverlayAllowed(): boolean {
+    if (!EasyLog.isAvailable) {
+      return false;
+    }
+    if (EasyLog.configValue.strategy === EasyLogStrategy.RELEASE) {
+      return false;
+    }
+    return EasyLog.configValue.overlayEnabled;
+  }
+
+  /**
+   * 是否允许日志台 200ms 轮询 tick。
+   * 仅调试策略允许；NONE 时只有在可调试包内才允许，release 线上包绝对不跑。
+   */
+  static get allowsOverlayPolling(): boolean {
+    if (!EasyLog.isAvailable) {
+      return false;
+    }
+    if (EasyLog.configValue.strategy === EasyLogStrategy.DEBUG) {
+      return true;
+    }
+    return EasyLog.configValue.strategy === EasyLogStrategy.NONE && EasyLog.debuggable;
   }
 
   static get appearance(): ConsoleAppearance {
@@ -118,13 +151,13 @@ export class EasyLog {
       EasyLog.applySavedPreferences();
     });
 
-    if (normalized.file !== null && config.file !== undefined) {
-      EasyLog.startFileLogging(config.file);
+    if (normalized.file !== null) {
+      EasyLog.startFileLoggingNormalized(normalized.file);
     }
 
     // 窗口级浮层：宿主不需要在页面/根 Stack 里嵌组件，安装后自动挂到 OverlayManager，
     // 二级页、弹窗之上也常驻。UIContext 尚未就绪时由 overlay 内部延迟重试。
-    if (normalized.autoAttachOverlay) {
+    if (normalized.autoAttachOverlay && EasyLog.isOverlayAllowed) {
       EasyLogOverlay.attach(context);
     }
   }
@@ -427,11 +460,13 @@ export class EasyLog {
   // ── 落盘 ──────────────────────────────────────────────────────────
 
   static startFileLogging(config: LogFileConfig): void {
+    EasyLog.startFileLoggingNormalized(new InternalLogFileConfig(config));
+  }
+
+  /** 用已按策略规范化后的内部配置启动落盘，避免策略覆盖的 flushIntervalMs 丢失。 */
+  private static startFileLoggingNormalized(config: InternalLogFileConfig): void {
     EasyLog.stopFileLogging();
-    EasyLog.fileSink = new LogFileSink(
-      new InternalLogFileConfig(config),
-      EasyLog.packageNameValue,
-    );
+    EasyLog.fileSink = new LogFileSink(config, EasyLog.packageNameValue);
   }
 
   static stopFileLogging(): void {
