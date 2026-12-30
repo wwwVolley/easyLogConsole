@@ -733,40 +733,36 @@ export struct EasyLogConsole {
     return this.consoleEnabled && EasyLog.isOverlayAllowed && this.ballVisible;
   }
 
-  // OverlayManager 默认把浮层节点摆在页面正中，所以小尺寸根节点要减去居中基准偏移。
-  private rootOffsetX(): number {
-    if (this.showPanel || !this.isBallShowing()) {
-      return 0;
-    }
-    return this.ballX - (this.screenW - BALL_SIZE) / 2;
-  }
-
-  private rootOffsetY(): number {
-    if (this.showPanel || !this.isBallShowing()) {
-      return 0;
-    }
-    return this.ballY - (this.screenH - BALL_SIZE) / 2;
-  }
-
+  // OverlayManager 浮层：根节点矩形会无条件吃掉触摸（铺满全屏会整页点不动，
+  // 52×52 球尺寸会在屏幕正中留一块隐形命中区）。这里把根节点收成 1×1（居中即屏幕中心 1px），
+  // 不拦截任何页面点击；日志球/面板作为子节点相对中心绝对定位并显式关闭裁剪。
   build() {
-    Stack() {
+    Stack({ alignContent: Alignment.TopStart }) {
       if (this.consoleEnabled && EasyLog.isOverlayAllowed) {
         if (this.showPanel) {
-          this.panelView()
+          Stack() {
+            this.panelView()
+          }
+          .width(this.screenW)
+          .height(this.screenH)
+          .position({ x: -(this.screenW - 1) / 2, y: -(this.screenH - 1) / 2 })
+          .clip(false)
         } else if (this.ballVisible) {
-          this.ballView()
+          Stack() {
+            this.ballView()
+          }
+          .width(BALL_SIZE)
+          .height(BALL_SIZE)
+          .position({
+            x: this.ballX - (this.screenW - 1) / 2,
+            y: this.ballY - (this.screenH - 1) / 2,
+          })
+          .clip(false)
         }
       }
     }
-    // 挂到窗口级 OverlayManager 后，组件根节点本身不能被铺成全屏：
-    // 即使 hitTestBehavior 设为 Transparent，铺满窗口的浮层根节点仍会吃掉底层页面的
-    // 触摸/点击。收起态只把根节点收缩到 LOG 球大小并平移到球的位置；
-    // 隐藏态收缩为 0×0 且不参与命中；仅展开面板时才铺满全屏。
-    .width(this.showPanel ? '100%' : (this.isBallShowing() ? BALL_SIZE : 0))
-    .height(this.showPanel ? '100%' : (this.isBallShowing() ? BALL_SIZE : 0))
-    .position({ x: this.rootOffsetX(), y: this.rootOffsetY() })
-    .hitTestBehavior(this.showPanel
-      ? HitTestMode.Default
-      : (this.isBallShowing() ? HitTestMode.Transparent : HitTestMode.None))
+    .width(1)
+    .height(1)
+    .clip(false)
   }
 }
